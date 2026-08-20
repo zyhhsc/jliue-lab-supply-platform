@@ -8,89 +8,329 @@
   </head>
   <body>
     <main class="app">
-      <header class="hero">
+      <header class="topbar">
         <div>
           <p class="eyebrow">Jliue Lab Supply Platform</p>
           <h1>Jliue Lab实验物资管理平台</h1>
-          <p class="subtitle">面向实验室真实领用场景：入库、Protocol解析、库存预警和台账留痕。</p>
+          <p class="subtitle">面向高校课题组学生的轻量化试剂与耗材管理工具，覆盖库存预警、Protocol测算、采购建议和台账追溯。</p>
         </div>
-        <div class="hero-actions">
+        <div class="topbar-actions">
+          <div class="user-chip" aria-label="当前用户">
+            <span id="currentUserAvatar">JL</span>
+            <div>
+              <strong id="currentUserName">未登录</strong>
+              <small id="currentUserRole">请先选择身份</small>
+            </div>
+          </div>
+          <button id="switchUserButton" class="ghost-button" type="button">切换用户</button>
           <button id="manualButton" class="ghost-button" type="button">使用手册</button>
           <button id="resetButton" class="ghost-button" type="button">恢复样例</button>
           <button id="exportButton" class="primary-button" type="button">导出台账</button>
         </div>
       </header>
 
-      <section class="metrics" aria-label="库存概览">
-        <article><span>库存物资</span><strong id="metricTotal">0</strong><small>试剂与耗材</small></article>
-        <article><span>库存预警</span><strong id="metricLow">0</strong><small>低于最低库存线</small></article>
-        <article><span>临期物资</span><strong id="metricExpiry">0</strong><small>60天内到期</small></article>
+      <section class="focus-grid" aria-label="平台工作台">
+        <article class="focus-card signal-card">
+          <div>
+            <p class="eyebrow">Inventory Risk</p>
+            <h2>库存预警</h2>
+          </div>
+          <div class="metric-row">
+            <span><strong id="metricTotal">0</strong>总物资</span>
+            <span><strong id="metricLow">0</strong>低库存</span>
+            <span><strong id="metricExpiry">0</strong>临期</span>
+            <span><strong id="metricToday">0</strong>今日操作</span>
+          </div>
+        </article>
+
+        <article class="focus-card purchase-card">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Purchase Queue</p>
+              <h2>待采购清单</h2>
+            </div>
+            <button id="exportPurchaseButton" class="ghost-button" type="button">导出采购CSV</button>
+          </div>
+          <div id="purchaseSummary" class="hint-line">根据低库存、临期和Protocol缺口自动生成。</div>
+          <div class="table-frame compact-frame">
+            <table class="purchase-table">
+              <thead>
+                <tr>
+                  <th>物资</th>
+                  <th>建议数量</th>
+                  <th>原因</th>
+                </tr>
+              </thead>
+              <tbody id="purchaseBody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="focus-card insight-card">
+          <div>
+            <p class="eyebrow">Lab Snapshot</p>
+            <h2>本月概览</h2>
+          </div>
+          <dl class="insight-list">
+            <div>
+              <dt>高频领用</dt>
+              <dd id="topConsumed">暂无领用记录</dd>
+            </div>
+            <div>
+              <dt>需关注</dt>
+              <dd id="riskSummary">暂无风险</dd>
+            </div>
+            <div>
+              <dt>新生提示</dt>
+              <dd>找不到物资先搜简称，再看推荐库位。</dd>
+            </div>
+          </dl>
+        </article>
       </section>
 
-      <section class="grid">
+      <section class="workflow">
         <article class="panel protocol-panel">
-          <div class="panel-heading">
-            <div><p class="eyebrow">Protocol</p><h2>智能解析与领用清单</h2></div>
-            <span id="parseStatus">等待上传实验方案</span>
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Protocol Workflow</p>
+              <h2>实验方案解析与领用</h2>
+            </div>
+            <span id="parseStatus" class="status-text">等待导入实验方案</span>
           </div>
-          <div class="quick-actions">
-            <button id="loadMtsButton" class="ghost-button" type="button">载入MTS示例</button>
-            <button id="loadQpcrButton" class="ghost-button" type="button">载入qPCR示例</button>
-            <label class="file-button">上传方案<input id="protocolFile" type="file" accept=".txt,.md,.csv" /></label>
+
+          <div class="stepper" aria-label="Protocol三步流程">
+            <span class="step active">1 导入方案</span>
+            <span class="step">2 确认用量</span>
+            <span class="step">3 扣减库存</span>
           </div>
-          <textarea id="protocolText" placeholder="粘贴实验方案：如每样本加入1 mL Trizol；三氯甲烷200 μL/样本；异丙醇:水相=1:1；SYBR Mix 10 μL/反应。"></textarea>
+
+          <div class="template-row">
+            <label>
+              实验模板
+              <select id="templateSelect">
+                <option value="mts">细胞活性检测 MTS</option>
+                <option value="qpcr">RNA提取 + qPCR</option>
+                <option value="culture">细胞培养换液</option>
+                <option value="exposure">有机污染物暴露</option>
+              </select>
+            </label>
+            <button id="loadTemplateButton" class="ghost-button" type="button">载入模板</button>
+            <label class="file-button">
+              上传方案
+              <input id="protocolFile" type="file" accept=".txt,.md,.csv" />
+            </label>
+          </div>
+
+          <textarea id="protocolText" placeholder="粘贴实验方案：例如每孔加入100 μL无酚红DMEM，每孔20 μL MTS；每样本1 mL Trizol，SYBR Mix 10 μL/反应。"></textarea>
+
           <form id="planForm" class="plan-form">
-            <label>样本量<input id="sampleCount" type="number" min="1" step="1" value="12" /></label>
-            <label>重复数<input id="repeatCount" type="number" min="1" step="1" value="3" /></label>
-            <label>技术重复<input id="techRepeatCount" type="number" min="1" step="1" value="3" /></label>
-            <label>损耗系数<input id="lossFactor" type="number" min="1" step="0.05" value="1.15" /></label>
+            <label>
+              样本量
+              <input id="sampleCount" type="number" min="1" step="1" value="12" />
+            </label>
+            <label>
+              生物重复
+              <input id="repeatCount" type="number" min="1" step="1" value="3" />
+            </label>
+            <label>
+              技术重复
+              <input id="techRepeatCount" type="number" min="1" step="1" value="3" />
+            </label>
+            <label>
+              损耗系数
+              <input id="lossFactor" type="number" min="1" step="0.05" value="1.15" />
+            </label>
             <button class="primary-button" type="submit">生成领用清单</button>
           </form>
+
+          <p class="unit-tip">单位提示：体积支持 μL/mL/L 自动换算，质量支持 ng/μg/mg/g 自动换算；瓶、盒、支等包装单位请按库存单位录入。</p>
+
           <div class="table-frame demand-frame">
             <table class="demand-table">
-              <thead><tr><th>物资</th><th>单位用量/比例</th><th>总需求</th><th>库存匹配</th><th>建议 / 备注 / 操作</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>物资</th>
+                  <th>单位用量/配制比例</th>
+                  <th>总需求量</th>
+                  <th>库存判断</th>
+                  <th>建议 / 备注 / 操作</th>
+                </tr>
+              </thead>
               <tbody id="demandBody"></tbody>
             </table>
           </div>
-          <div class="panel-footer"><span id="demandSummary">尚未生成领用清单</span><button id="applyDemandButton" class="primary-button" type="button">确认领用并扣库存</button></div>
+
+          <div class="panel-footer">
+            <span id="demandSummary">尚未生成领用清单</span>
+            <button id="applyDemandButton" class="primary-button" type="button">确认领用并扣库存</button>
+          </div>
         </article>
 
-        <aside class="panel compact-panel">
-          <div class="panel-heading"><div><p class="eyebrow">Inbound</p><h2>入库登记</h2></div></div>
+        <aside class="panel inbound-panel">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Inbound</p>
+              <h2>入库登记</h2>
+            </div>
+          </div>
           <form id="inboundForm" class="inbound-form">
-            <label>物资<input id="materialInput" list="materialOptions" type="text" placeholder="输入名称或简称，自动匹配" autocomplete="off" required /><datalist id="materialOptions"></datalist></label>
-            <label>类型<select id="materialType"><option value="试剂">试剂</option><option value="耗材">耗材</option></select></label>
-            <label>数量<input id="inboundQty" type="number" min="0.01" step="0.01" value="1" required /></label>
-            <label>单位<input id="unitInput" list="unitOptions" type="text" placeholder="mL / mg / 孔 / 反应 / 块 / 支 / 盒" />
-              <datalist id="unitOptions"><option value="μL"></option><option value="mL"></option><option value="L"></option><option value="ng"></option><option value="μg"></option><option value="mg"></option><option value="g"></option><option value="次"></option><option value="孔"></option><option value="反应"></option><option value="块"></option><option value="支"></option><option value="个"></option><option value="盒"></option><option value="瓶"></option><option value="包"></option></datalist>
+            <label>
+              物资
+              <input id="materialInput" list="materialOptions" type="text" placeholder="输入名称或简称，自动匹配" autocomplete="off" required />
+              <datalist id="materialOptions"></datalist>
             </label>
-            <label>效期<input id="inboundExpiry" type="date" /></label>
-            <label>自动库位<input id="autoLocation" type="text" readonly /></label>
-            <label>备注（选填）<input id="inboundNote" type="text" placeholder="如规格、供应商、验收情况" /></label>
-            <button class="primary-button" type="submit">确认入库</button>
+            <label>
+              类别
+              <select id="materialType">
+                <option value="试剂">试剂</option>
+                <option value="耗材">耗材</option>
+              </select>
+            </label>
+            <div class="split-fields">
+              <label>
+                数量
+                <input id="inboundQty" type="number" min="0.01" step="0.01" value="1" required />
+              </label>
+              <label>
+                单位
+                <input id="unitInput" list="unitOptions" type="text" placeholder="mL / mg / 反应 / 支" />
+                <datalist id="unitOptions">
+                  <option value="μL"></option>
+                  <option value="mL"></option>
+                  <option value="L"></option>
+                  <option value="ng"></option>
+                  <option value="μg"></option>
+                  <option value="mg"></option>
+                  <option value="g"></option>
+                  <option value="次"></option>
+                  <option value="孔"></option>
+                  <option value="反应"></option>
+                  <option value="块"></option>
+                  <option value="支"></option>
+                  <option value="个"></option>
+                  <option value="盒"></option>
+                  <option value="瓶"></option>
+                  <option value="包"></option>
+                </datalist>
+              </label>
+            </div>
+            <label>
+              效期
+              <input id="inboundExpiry" type="date" />
+            </label>
+            <label>
+              自动库位
+              <input id="autoLocation" type="text" readonly />
+            </label>
+            <label>
+              备注（选填）
+              <input id="inboundNote" type="text" placeholder="规格、供应商、验收情况或保存要求" />
+            </label>
+            <button class="primary-button full-button" type="submit">确认入库</button>
           </form>
         </aside>
       </section>
 
       <section class="panel inventory-panel">
-        <div class="panel-heading"><div><p class="eyebrow">Inventory</p><h2>库存台账</h2></div><input id="searchInput" class="search-input" type="search" placeholder="搜索物资、简称、类别或库位" /></div>
-        <div class="table-frame"><table><thead><tr><th>物资</th><th>类别</th><th>库存</th><th>最低线</th><th>最近效期</th><th>库位</th><th>状态 / 备注 / 操作</th></tr></thead><tbody id="inventoryBody"></tbody></table></div>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Inventory</p>
+            <h2>库存台账</h2>
+          </div>
+          <input id="searchInput" class="search-input" type="search" placeholder="搜索物资、简称、类别或库位" />
+        </div>
+        <div class="table-frame">
+          <table>
+            <thead>
+              <tr>
+                <th>物资</th>
+                <th>类别</th>
+                <th>库存</th>
+                <th>最低线</th>
+                <th>最近效期</th>
+                <th>库位</th>
+                <th>状态 / 备注 / 操作</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryBody"></tbody>
+          </table>
+        </div>
       </section>
 
-      <section class="panel ledger-panel"><div class="panel-heading"><div><p class="eyebrow">Ledger</p><h2>操作记录</h2></div></div><ol id="ledgerList" class="ledger-list"></ol></section>
+      <section class="panel ledger-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Ledger</p>
+            <h2>操作记录</h2>
+          </div>
+          <select id="operatorFilter" class="filter-select" aria-label="按操作者筛选">
+            <option value="all">全部成员</option>
+          </select>
+          <button id="exportLedgerButton" class="ghost-button" type="button">导出记录CSV</button>
+        </div>
+        <ol id="ledgerList" class="ledger-list"></ol>
+      </section>
     </main>
 
     <dialog id="manualDialog" class="manual-dialog">
-      <div class="manual-head"><div><p class="eyebrow">Manual</p><h2>平台使用手册</h2></div><button id="closeManualButton" class="icon-close" type="button" aria-label="关闭">×</button></div>
+      <div class="manual-head">
+        <div>
+          <p class="eyebrow">Manual</p>
+          <h2>平台使用手册</h2>
+        </div>
+        <button id="closeManualButton" class="icon-close" type="button" aria-label="关闭">×</button>
+      </div>
       <ol class="manual-list">
-        <li><strong>入库：</strong>输入名称或简称，选择智能匹配项；新物资可直接录入并加入库存和 Protocol 匹配库。</li>
-        <li><strong>库位：</strong>系统只在“常温实验台、4℃、-20℃、-30℃、危化品柜、耗材柜”中生成。</li>
-        <li><strong>Protocol解析：</strong>上传或粘贴方案，填写样本量、重复数和损耗系数，生成可编辑领用清单。</li>
-        <li><strong>库存台账：</strong>每行可修改名称、类别、库存、最低线、效期、库位和备注；保存后更新台账，删除保留操作记录。</li>
-        <li><strong>领用：</strong>确认后按先进先出扣减库存，同时写入操作记录。</li>
-        <li><strong>预警：</strong>库存低于最低线或60天内到期会自动提示。</li>
+        <li><strong>登录/切换身份：</strong>顶部显示当前操作人，点击“切换用户”可选择已有成员或新增成员；后续入库、领用、编辑、删除都会记录到该成员名下。</li>
+        <li><strong>入库：</strong>输入物资名称或简称，系统会匹配已有物资；新物资可直接录入，确认后自动加入匹配库。</li>
+        <li><strong>库位：</strong>系统只使用常温实验台、4℃、-20℃、-30℃、危化品柜、耗材柜六类库位，并按名称自动推荐。</li>
+        <li><strong>Protocol：</strong>先载入模板或上传方案，再填写样本量、重复数和损耗系数，生成领用清单后必须人工确认。</li>
+        <li><strong>领用：</strong>领用清单每行都能改物资、用量、总需求量和备注，也能删除误识别条目；确认后按最终数量扣库存。</li>
+        <li><strong>采购：</strong>待采购清单会综合低库存、临期和本次实验缺口生成，适合给负责人或采购同学做补货参考。</li>
+        <li><strong>溯源：</strong>操作记录会展示操作者、角色、时间、物资、数量和备注；可按成员筛选，也可导出CSV留档。</li>
+        <li><strong>新成员：</strong>不知道物资在哪时，先搜索简称，再看库位；拿取或领用后及时记录，避免别人准备实验时看到假库存。</li>
       </ol>
     </dialog>
+
+    <dialog id="loginDialog" class="login-dialog">
+      <div class="manual-head">
+        <div>
+          <p class="eyebrow">Team Login</p>
+          <h2>选择操作身份</h2>
+        </div>
+      </div>
+      <form id="loginForm" class="login-form" method="dialog">
+        <p class="hint-line">这是轻量MVP身份系统：用于记录谁入库、谁领用、谁修改。真实上线时再接学校账号或后端权限。</p>
+        <label>
+          已有成员
+          <select id="loginUserSelect"></select>
+        </label>
+        <div class="divider">或新增成员</div>
+        <div class="split-fields">
+          <label>
+            姓名
+            <input id="newUserName" type="text" placeholder="如 张子涵" />
+          </label>
+          <label>
+            角色
+            <input id="newUserRole" type="text" placeholder="如 研二 / 本科助研 / 物资负责人" />
+          </label>
+        </div>
+        <button class="primary-button full-button" type="submit">进入平台</button>
+      </form>
+    </dialog>
+
+    <dialog id="detailDialog" class="detail-dialog">
+      <div class="manual-head">
+        <div>
+          <p class="eyebrow">Material Detail</p>
+          <h2 id="detailTitle">物资详情</h2>
+        </div>
+        <button id="closeDetailButton" class="icon-close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div id="detailContent" class="detail-content"></div>
+    </dialog>
+
     <script src="./app.js"></script>
   </body>
 </html>
